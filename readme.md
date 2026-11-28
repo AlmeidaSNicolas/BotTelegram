@@ -101,7 +101,7 @@ Three mechanisms fixed it:
 
 ## ⚙️ Business Rules
 
-- **Cron cycle:** fetch every 2 hours via `ScheduledExecutorService` *(pending)*
+- **Execution schedule:** runs twice a day via GitHub Actions at **06:00** and **19:00 Brasília time (UTC-3)**, i.e. `09:00` and `22:00 UTC`. The two runs are 13h and 11h apart, not 12h, because the times were chosen to match the Brasília morning and evening. Scheduled runs on GitHub can start a few minutes late under load.
 - **Deduplication:** `jaExiste(url)` before processing + `UNIQUE` constraint on `url_original` at the DB layer
 - **Translation economy:** deduplication runs *before* translation — no DeepL quota spent on articles that will be discarded
 - **Resilience:** network failures and API timeouts are caught and logged — the bot survives for the next cycle
@@ -139,8 +139,8 @@ Summary translated to Portuguese, two to three lines.
 - [x] **Curation layer** — boolean query, domain whitelist, `sortBy=relevancy`, URL encoding
 - [x] **DeepL API integration** — real EN → PT translation
 - [x] **Telegram Bot API integration** — HTML formatting, live on a public channel
-- [x] `ScheduledExecutorService` — automated 2h cycle
-- [ ] VPS deployment — the bot currently runs only while the local machine is on
+- [x] GitHub Actions — automated runs at 06:00 and 19:00 (Brasília), no own server
+- [x] Neon PostgreSQL — hosted database reachable from GitHub Actions
 
 ---
 
@@ -188,9 +188,38 @@ DB_PASSWORD=your_db_password
 # Start PostgreSQL via Docker
 docker-compose up -d
 
-# Build and run
+# Build and run (executes one cycle and exits)
 mvn compile exec:java -Dexec.mainClass="com.nicolas.botTelegram.Main"
 ```
+
+The process runs **one cycle and exits**. Exit code `0` means both cycles finished; `1` means something failed and the GitHub Actions run is marked as failed.
+
+---
+
+## ⏰ Automated execution (GitHub Actions)
+
+The workflow in `.github/workflows/run-bot.yml` runs the bot on a schedule, without a server of our own:
+
+| When (Brasília, UTC-3) | When (UTC, used by the cron) |
+|---|---|
+| 06:00 | 09:00 |
+| 19:00 | 22:00 |
+
+It can also be started by hand from the **Actions** tab (`workflow_dispatch`).
+
+**Secrets** (Settings → Secrets and variables → Actions) that the workflow reads:
+
+| Secret | Value |
+|---|---|
+| `DB_URL` | JDBC URL of the Neon database (`jdbc:postgresql://...`). Neon usually requires `?sslmode=require` |
+| `DB_USER` | Neon database user |
+| `DB_PASSWORD` | Neon database password |
+| `TELEGRAM_BOT_TOKEN` | Telegram bot token |
+| `TELEGRAM_CHAT_ID` | Channel ID (negative, e.g. `-100...`) |
+| `NEWS_API_KEY` | NewsAPI key |
+| `DEEPL_API_KEY` | DeepL key |
+
+Locally, the same values come from `.env`. In GitHub Actions there is no `.env`, so the values come from the secrets above.
 
 ---
 
