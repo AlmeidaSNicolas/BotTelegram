@@ -21,7 +21,7 @@ public class BotOrchestrator {
         this.noticiaRepository = noticiaRepository;
     }
 
-    public void executarCiclo(String query, String categoria){
+    public boolean executarCiclo(String query, String categoria){
         try {
             ArrayList<Noticia> noticias;
             noticias = newsService.buscarNoticias(query);
@@ -40,9 +40,11 @@ public class BotOrchestrator {
                     noticiaRepository.salvar(noticiaTraduzida);
                 }
             }
+            return true;
         } catch (Exception e) {
             System.out.println("Erro inesperado no ciclo do BOT");
             e.printStackTrace();
+            return false;
         }
     }
 }
