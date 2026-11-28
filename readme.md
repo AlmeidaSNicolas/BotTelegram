@@ -4,7 +4,7 @@
 
 **Status:** Live on Telegram — https://t.me/geopoliticaNews
 
-Actively developed in public sprints.1
+Actively developed in public sprints.
 
 ---
 
