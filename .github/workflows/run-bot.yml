@@ -2,7 +2,10 @@ name: Run bot
 
 on:
   schedule:
-    # Cron sempre em UTC. Brasília (UTC-3): 06:00 = 09:00 UTC, 19:00 = 22:00 UTC.
+    # Cron sempre em UTC. 09:00 / 22:00 UTC equivalem a:
+    #   - Brasília (UTC-3):  06:00 / 19:00
+    #   - Espanha, inverno (UTC+1, CET):  10:00 / 23:00
+    #   - Espanha, verão (UTC+2, CEST):   11:00 / 00:00
     - cron: "0 9,22 * * *"
   workflow_dispatch:
 
@@ -15,6 +18,9 @@ jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # Usado só para checar se o secret existe (steps de ping/alerta abaixo).
+      HC_PING_URL: ${{ secrets.HC_PING_URL }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,3 +42,29 @@ jobs:
           NEWS_API_KEY: ${{ secrets.NEWS_API_KEY }}
           DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
         run: mvn -B -q compile org.codehaus.mojo:exec-maven-plugin:3.1.0:java -Dexec.mainClass=com.nicolas.botTelegram.Main
+
+      # Dead man's switch (healthchecks.io): pinga SOMENTE se o bot rodou com sucesso.
+      # Se o agendamento for desativado (GitHub desativa cron após 60 dias sem
+      # atividade no repo) ou pulado, o ping não chega e o healthchecks.io avisa.
+      # Configuração sugerida no healthchecks.io: Period = 12 horas, Grace = ~3 horas.
+      # Secret HC_PING_URL = URL de ping do check (https://hc-ping.com/<uuid>).
+      # Sem o secret, o step é ignorado.
+      - name: Ping healthchecks.io
+        if: success() && env.HC_PING_URL != ''
+        run: curl -fsS --retry 3 -m 10 -o /dev/null "$HC_PING_URL"
+
+      # Alerta de falha (crash de JVM, build quebrado, banco fora etc.), coisas que o
+      # Java não consegue reportar. Segredos só via env; falha do curl não mascara nada.
+      - name: Notify failure on Telegram
+        if: failure()
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          curl -sS --retry 2 -m 15 -o /dev/null \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=A execução do bot FALHOU. Detalhes: ${RUN_URL}" \
+            || echo "::warning::Não foi possível enviar o alerta de falha ao Telegram"
