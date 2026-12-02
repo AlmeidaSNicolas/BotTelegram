@@ -173,6 +173,7 @@ Create a `.env` file in the project root (never commit this file):
 ```
 TELEGRAM_BOT_TOKEN=your_token_here
 TELEGRAM_CHAT_ID=your_channel_id_here
+TELEGRAM_ADMIN_CHAT_ID=your_private_chat_id_here
 NEWS_API_KEY=your_newsapi_key_here
 DEEPL_API_KEY=your_deepl_key_here
 DB_URL=jdbc:postgresql://localhost:5432/bancoBotTelegram
@@ -216,6 +217,7 @@ It can also be started by hand from the **Actions** tab (`workflow_dispatch`).
 | `DB_PASSWORD` | Neon database password |
 | `TELEGRAM_BOT_TOKEN` | Telegram bot token |
 | `TELEGRAM_CHAT_ID` | Channel ID (negative, e.g. `-100...`) |
+| `TELEGRAM_ADMIN_CHAT_ID` | Private chat ID for run summaries and failure alerts (optional; falls back to `TELEGRAM_CHAT_ID`) |
 | `NEWS_API_KEY` | NewsAPI key |
 | `DEEPL_API_KEY` | DeepL key |
 
