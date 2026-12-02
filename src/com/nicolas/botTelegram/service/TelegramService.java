@@ -17,20 +17,21 @@ public class TelegramService {
 
     public void enviarNoticia(Noticia noticia, String categoria) throws IOException {
         String mensagemMontada = montarMensagem(noticia, categoria);
-        enviar(mensagemMontada, true);
+        enviar(mensagemMontada, true, AppConfig.TELEGRAM_CHAT_ID);
     }
 
     /**
-     * Envia texto simples (sem parse_mode) ao mesmo chat, para avisos operacionais.
+     * Envia texto simples (sem parse_mode) ao chat de avisos (privado, se configurado),
+     * para avisos operacionais.
      */
     public void enviarAviso(String texto) throws IOException {
-        enviar(texto, false);
+        enviar(texto, false, AppConfig.TELEGRAM_ADMIN_CHAT_ID);
     }
 
-    private void enviar(String texto, boolean html) throws IOException {
+    private void enviar(String texto, boolean html, String chatId) throws IOException {
         StringBuilder url = new StringBuilder("https://api.telegram.org/bot")
                 .append(AppConfig.TELEGRAM_BOT_TOKEN)
-                .append("/sendMessage?chat_id=").append(AppConfig.TELEGRAM_CHAT_ID)
+                .append("/sendMessage?chat_id=").append(chatId)
                 .append("&text=").append(URLEncoder.encode(texto, StandardCharsets.UTF_8));
         if (html) {
             url.append("&parse_mode=HTML");

@@ -12,6 +12,8 @@ public class AppConfig {
 
     public static final String TELEGRAM_BOT_TOKEN = obter("TELEGRAM_BOT_TOKEN");
     public static final String TELEGRAM_CHAT_ID = obter("TELEGRAM_CHAT_ID");
+    // Chat privado para avisos operacionais (resumo/falha); sem ele, cai no chat das notícias.
+    public static final String TELEGRAM_ADMIN_CHAT_ID = obterOuPadrao("TELEGRAM_ADMIN_CHAT_ID", TELEGRAM_CHAT_ID);
     public static final String NEWS_API_KEY= obter("NEWS_API_KEY");
     public static final String DEEPL_API_KEY= obter("DEEPL_API_KEY");
     public static final String DB_URL= obter("DB_URL");
@@ -28,6 +30,11 @@ public class AppConfig {
     private static String obter(String chave) {
         String valor = System.getenv(chave);
         return valor != null ? valor : ENV_FILE.get(chave);
+    }
+
+    private static String obterOuPadrao(String chave, String padrao) {
+        String valor = obter(chave);
+        return valor == null || valor.isBlank() ? padrao : valor;
     }
 
     private static Map<String, String> carregarEnvFile() {
