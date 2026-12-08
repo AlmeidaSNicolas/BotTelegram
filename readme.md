@@ -18,6 +18,7 @@ Monitors 14 hand-picked international outlets, filters for genuine geopolitical 
 |---|---|
 | `[Conflito]` | Armed conflict, military movements, diplomatic tensions, nuclear programs, naval disputes, sovereignty |
 | `[Economia]` | Sanctions, tariffs, trade war, semiconductors, supply chains, strategic exports |
+| `[Tech]` | Chip export controls, semiconductor subsidies and bans, foundries, AI hardware, technology policy as state action |
 
 **Regions in focus:** United States, China, Taiwan, Iran, Japan, Brazil.
 
@@ -38,11 +39,13 @@ src/com/nicolas/botTelegram/
 │   ├── TranslationService.java     # EN → PT translation via DeepL API
 │   └── TelegramService.java        # HTML message formatting + Bot API delivery
 ├── botOrchestrator/
-│   └── BotOrchestrator.java        # Coordinates fetch → dedupe → translate → send → save
+│   └── BotOrchestrator.java        # Coordinates fetch → dedupe → translate → reserve → send (release on failure)
 ├── repository/
-│   └── NoticiaRepository.java      # JDBC persistence + URL deduplication
+│   └── NoticiaRepository.java      # JDBC persistence: reserva atômica + liberação em falha de envio
+├── util/
+│   └── UrlNormalizador.java        # Canonical URL: removes tracking params, fragment and trailing slash
 └── config/
-    ├── AppConfig.java              # Environment variables + curated query constants
+    ├── AppConfig.java              # Environment variables + curated query constants (Conflito, Economia, Tech)
     └── DataBaseConfig.java         # PostgreSQL connection via DriverManager
 ```
 
@@ -54,7 +57,8 @@ src/com/nicolas/botTelegram/
 - `AppConfig` reads all secrets from environment variables — nothing hardcoded
 - `try-catch` in the orchestrator absorbs network failures without crashing the bot
 - `PreparedStatement` always — never raw SQL string concatenation (SQL Injection prevention)
-- Deduplication in two layers: `jaExiste()` check + `UNIQUE` constraint on the database
+- Deduplication in three layers: `jaExiste()` pre-check, atomic reservation (`INSERT ... ON CONFLICT DO NOTHING`) before sending, and `UNIQUE` constraint on the database
+- URLs are normalized at the entry point (`ArticleDTO`), so the dedupe check, the database and the Telegram link all use the same canonical URL
 
 ---
 
@@ -102,7 +106,9 @@ Three mechanisms fixed it:
 ## ⚙️ Business Rules
 
 - **Execution schedule:** runs twice a day via GitHub Actions at **06:00** and **19:00 Brasília time (UTC-3)**, i.e. `09:00` and `22:00 UTC`. The two runs are 13h and 11h apart, not 12h, because the times were chosen to match the Brasília morning and evening. Scheduled runs on GitHub can start a few minutes late under load.
-- **Deduplication:** `jaExiste(url)` before processing + `UNIQUE` constraint on `url_original` at the DB layer
+- **Deduplication:** `jaExiste(url)` before processing, atomic reservation before sending, and `UNIQUE` constraint on `url_original` at the DB layer. The same story can arrive from more than one query (e.g. a chip export restriction in both Economia and Tech); the second arrival is counted as *já existente* and not sent again
+- **Different outlets, same story:** deduplication compares URLs, not titles. Two outlets covering the same event are both delivered on purpose, so readers can compare angles
+- **Failed send:** if the Telegram delivery fails, the reservation is released so the article is retried on the next run
 - **Translation economy:** deduplication runs *before* translation — no DeepL quota spent on articles that will be discarded
 - **Resilience:** network failures and API timeouts are caught and logged — the bot survives for the next cycle
 - **Translation fallback:** if DeepL fails, the article is delivered in English with an `[EN]` marker rather than dropped
@@ -133,9 +139,11 @@ Summary translated to Portuguese, two to three lines.
 - [x] `NewsService` — real HTTP call + Gson parsing
 - [x] `AppConfig` — environment variables, `.env` protected by `.gitignore`
 - [x] `DataBaseConfig` — PostgreSQL connection via DriverManager
-- [x] `NoticiaRepository` — JDBC: `salvar()` + `jaExiste()` with PreparedStatement
+- [x] `NoticiaRepository` — JDBC: `reservar()` + `liberar()` + `jaExiste()` with PreparedStatement
 - [x] PostgreSQL 16 running in Docker with `init.sql` auto-executed on startup
-- [x] `BotOrchestrator` — full pipeline: fetch → dedupe → translate → send → save
+- [x] `BotOrchestrator` — full pipeline: fetch → dedupe → translate → reserve → send (release on failure)
+- [x] `UrlNormalizador` — canonical URLs (tracking params, fragment and trailing slash removed)
+- [x] **Tech coverage** — `QUERY_GEOPOLITICA_TECH` as a third cycle, shown in the private run summary
 - [x] **Curation layer** — boolean query, domain whitelist, `sortBy=relevancy`, URL encoding
 - [x] **DeepL API integration** — real EN → PT translation
 - [x] **Telegram Bot API integration** — HTML formatting, live on a public channel
