@@ -12,6 +12,7 @@ public class CicloAgendado {
     public List<ResultadoCiclo> rodarCiclo(BotOrchestrator botOrchestrator) {
         ResultadoCiclo conflito = botOrchestrator.executarCiclo(AppConfig.QUERY_GEOPOLITICA_CONFLITO, "Conflito");
         ResultadoCiclo economia = botOrchestrator.executarCiclo(AppConfig.QUERY_GEOPOLITICA_ECONOMIA, "Economia");
-        return List.of(conflito, economia);
+        ResultadoCiclo tech = botOrchestrator.executarCiclo(AppConfig.QUERY_GEOPOLITICA_TECH, "Tech");
+        return List.of(conflito, economia, tech);
     }
 }

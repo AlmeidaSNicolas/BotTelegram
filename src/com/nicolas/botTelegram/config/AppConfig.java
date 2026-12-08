@@ -24,6 +24,8 @@ public class AppConfig {
             "(Iran OR \"United States\" OR Taiwan OR Brazil OR China OR Japan OR Colombia OR Russia OR Ukraine) AND (war OR military OR conflict OR nuclear OR navy OR sovereignty)";
     public static final String QUERY_GEOPOLITICA_ECONOMIA =
             "(Iran OR \"United States\" OR Taiwan OR Brazil OR China OR Japan OR Colombia OR Russia OR Ukraine) AND (economy OR sanctions OR semiconductors OR tariffs OR exports OR \"supply chain\")";
+    public static final String QUERY_GEOPOLITICA_TECH =
+            "(\"United States\" OR China OR Taiwan OR Japan OR \"South Korea\" OR Netherlands OR Russia) AND (semiconductors OR chips OR foundry OR GPU OR TSMC OR Nvidia OR ASML) AND (ban OR banned OR subsidy OR subsidized OR sanctions OR sanctioned OR tariffs OR \"export control\" OR \"export controls\" OR restrict OR restricts OR restrictions)";
 
     public static final String DOMAINS = ("reuters.com,apnews.com,afp.com,bbc.com,aljazeera.com,dw.com,france24.com,foreignpolicy.com,foreignaffairs.com,thediplomat.com,csis.org,scmp.com,japantimes.co.jp,arctictoday.com,euronews.com,warontherocks.com");
 
