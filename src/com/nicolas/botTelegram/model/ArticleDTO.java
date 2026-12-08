@@ -1,5 +1,7 @@
 package com.nicolas.botTelegram.model;
 
+import com.nicolas.botTelegram.util.UrlNormalizador;
+
 public class ArticleDTO {
     private String title;
     private String description;
@@ -18,7 +20,7 @@ public class ArticleDTO {
     }
 
     public Noticia converterParaNoticia(){
-        return new Noticia(this.title, this.description, this.url);
+        return new Noticia(this.title, this.description, UrlNormalizador.normalizar(this.url));
     }
 
 }

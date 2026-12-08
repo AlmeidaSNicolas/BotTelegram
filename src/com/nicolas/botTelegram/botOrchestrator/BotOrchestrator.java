@@ -42,8 +42,19 @@ public class BotOrchestrator {
                     System.out.println(noticia.getUrl());
                 } else {
                     Noticia noticiaTraduzida = translationService.traduzirNoticia(noticia);
-                    telegramService.enviarNoticia(noticiaTraduzida, categoria);
-                    noticiaRepository.salvar(noticiaTraduzida);
+                    if (!noticiaRepository.reservar(noticiaTraduzida)) {
+                        // Outra query já reservou esta URL: não envia de novo.
+                        jaExistentes++;
+                        System.out.println("Noticia reservada por outra query, ignorada");
+                        System.out.println(noticia.getUrl());
+                        continue;
+                    }
+                    try {
+                        telegramService.enviarNoticia(noticiaTraduzida, categoria);
+                    } catch (Exception e) {
+                        noticiaRepository.liberar(noticiaTraduzida.getUrl());
+                        throw e;
+                    }
                     enviadas++;
                 }
             }

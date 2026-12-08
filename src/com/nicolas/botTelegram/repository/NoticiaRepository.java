@@ -14,11 +14,24 @@ public class NoticiaRepository {
         this.connection = connection;
     }
 
-    public void salvar(Noticia noticia) throws Exception{
-        String sql = "INSERT INTO noticias_enviadas (titulo, url_original) VALUES (?, ?)";
+    /**
+     * Reserva a notícia antes do envio. Devolve false se a URL já existe, o que
+     * acontece quando outra query já reservou a mesma matéria.
+     * O ON CONFLICT torna a reserva atômica, sem depender do jaExiste().
+     */
+    public boolean reservar(Noticia noticia) throws Exception{
+        String sql = "INSERT INTO noticias_enviadas (titulo, url_original) VALUES (?, ?) ON CONFLICT (url_original) DO NOTHING";
         PreparedStatement stmt = connection.prepareStatement(sql);
         stmt.setString(1, noticia.getTitulo());
         stmt.setString(2, noticia.getUrl());
+        return stmt.executeUpdate() == 1;
+    }
+
+    /** Desfaz a reserva quando o envio falha, para a notícia ser tentada de novo na próxima execução. */
+    public void liberar(String url) throws Exception{
+        String sql = "DELETE FROM noticias_enviadas WHERE url_original = ?";
+        PreparedStatement stmt = connection.prepareStatement(sql);
+        stmt.setString(1, url);
         stmt.executeUpdate();
     }
 
